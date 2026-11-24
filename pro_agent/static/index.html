@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automated EDA Agent — LangGraph & FastAPI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Fluid Color-Flooding Wave Canvas -->
+  <div class="color-flood-bg" aria-hidden="true">
+    <div class="blob blob-pink"></div>
+    <div class="blob blob-yellow"></div>
+    <div class="blob blob-green"></div>
+    <div class="blob blob-white"></div>
+
+    <!-- Animated Multi-Layer Liquid Waves -->
+    <div class="wave-container">
+      <svg class="waves" xmlns="http://www.w3.org/2000/svg" viewBox="0 24 150 28" preserveAspectRatio="none">
+        <defs>
+          <path id="gentle-wave" d="M-160 44c30 0 58-18 88-18s 58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z" />
+          <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="rgba(255, 117, 143, 0.45)" />
+            <stop offset="35%" stop-color="rgba(255, 243, 176, 0.55)" />
+            <stop offset="70%" stop-color="rgba(168, 237, 203, 0.50)" />
+            <stop offset="100%" stop-color="rgba(255, 255, 255, 0.75)" />
+          </linearGradient>
+          <linearGradient id="waveGrad2" x1="100%" y1="0%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="rgba(255, 143, 163, 0.35)" />
+            <stop offset="50%" stop-color="rgba(255, 255, 255, 0.65)" />
+            <stop offset="100%" stop-color="rgba(183, 244, 216, 0.45)" />
+          </linearGradient>
+        </defs>
+        <g class="parallax">
+          <use href="#gentle-wave" x="48" y="0" fill="url(#waveGrad1)" />
+          <use href="#gentle-wave" x="48" y="3" fill="url(#waveGrad2)" />
+          <use href="#gentle-wave" x="48" y="5" fill="rgba(255, 251, 214, 0.45)" />
+          <use href="#gentle-wave" x="48" y="7" fill="rgba(255, 255, 255, 0.82)" />
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <main class="container">
+    <header class="hero fade-up">
+      <span class="badge">LangGraph + FastAPI Autonomous Pipeline</span>
+      <h1>Automated Dataset Intelligence</h1>
+      <p>Upload any <code>.csv</code> or <code>.xlsx</code> file to profile missing values, detect univariate &amp; multivariate outliers, generate charts, and synthesize insights.</p>
+    </header>
+
+    <!-- Upload Card -->
+    <section id="uploadSection" class="glass-card upload-card fade-up delay-1">
+      <div id="dropZone" class="drop-zone">
+        <div class="upload-icon">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+        </div>
+        <h3>Drag &amp; drop your dataset here</h3>
+        <p>or click to browse local files (.csv, .xlsx)</p>
+        <input type="file" id="fileInput" accept=".csv,.xlsx" hidden />
+        <span id="selectedFileName" class="file-pill hidden"></span>
+      </div>
+
+      <button id="analyzeBtn" class="btn-primary" disabled>
+        <span>Run Autonomous EDA</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="5" y1="12" x2="19" y2="12" />
+          <polyline points="12 5 19 12 12 19" />
+        </svg>
+      </button>
+    </section>
+
+    <!-- Fluid Wave Loader Overlay -->
+    <section id="loaderSection" class="glass-card loader-card hidden">
+      <div class="liquid-orb">
+        <div class="liquid-wave"></div>
+      </div>
+      <h2 id="loaderTitle">Flooding Data Pipeline...</h2>
+      <p id="loaderSubtitle">Executing parallel LangGraph nodes</p>
+
+      <div class="pipeline-steps">
+        <div class="step active" id="step-profile">
+          <span class="dot"></span> Profiling Schema &amp; Missing Values
+        </div>
+        <div class="step" id="step-outliers">
+          <span class="dot"></span> Running IQR &amp; Isolation Forest
+        </div>
+        <div class="step" id="step-charts">
+          <span class="dot"></span> Rendering Heatmaps &amp; Boxplots
+        </div>
+        <div class="step" id="step-llm">
+          <span class="dot"></span> Synthesizing AI Insights
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Dashboard -->
+    <section id="resultsSection" class="results-grid hidden">
+      <div class="results-header glass-card">
+        <div>
+          <span class="badge">Analysis Complete</span>
+          <h2 id="resultFilename">dataset.csv</h2>
+        </div>
+        <button id="resetBtn" class="btn-secondary">Analyze Another File</button>
+      </div>
+
+      <!-- KPI Summary Strip -->
+      <div class="kpi-row">
+        <div class="glass-card kpi-box">
+          <span class="kpi-label">Total Rows</span>
+          <strong id="kpiRows" class="kpi-value">0</strong>
+        </div>
+        <div class="glass-card kpi-box">
+          <span class="kpi-label">Total Columns</span>
+          <strong id="kpiCols" class="kpi-value">0</strong>
+        </div>
+        <div class="glass-card kpi-box">
+          <span class="kpi-label">Columns w/ Missing</span>
+          <strong id="kpiMissing" class="kpi-value">0</strong>
+        </div>
+        <div class="glass-card kpi-box">
+          <span class="kpi-label">Multivariate Outliers</span>
+          <strong id="kpiOutliers" class="kpi-value">0</strong>
+        </div>
+      </div>
+
+      <!-- Executive Insights -->
+      <div class="glass-card insight-panel">
+        <h3>Executive Summary</h3>
+        <p id="executiveSummary" class="summary-text"></p>
+
+        <div class="insight-columns">
+          <div class="insight-block">
+            <h4>Missing Data Strategy</h4>
+            <ul id="missingInsights"></ul>
+          </div>
+          <div class="insight-block">
+            <h4>Outlier Findings</h4>
+            <ul id="outlierInsights"></ul>
+          </div>
+          <div class="insight-block">
+            <h4>Key Patterns &amp; Next Steps</h4>
+            <ul id="patternInsights"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quantitative Breakdown Tables -->
+      <div class="two-col">
+        <div class="glass-card">
+          <h3>Missing Values Breakdown</h3>
+          <div id="missingTableContainer" class="table-wrap"></div>
+        </div>
+        <div class="glass-card">
+          <h3>Univariate IQR Outliers</h3>
+          <div id="outlierTableContainer" class="table-wrap"></div>
+        </div>
+      </div>
+
+      <!-- Generated Visualizations -->
+      <div class="glass-card">
+        <h3>Generated Visualizations</h3>
+        <div id="chartsGallery" class="charts-gallery"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
