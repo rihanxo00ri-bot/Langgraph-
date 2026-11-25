@@ -26,3 +26,6 @@ Python
 LangGraph / LangChain
 
 Google Gemini API (or configured LLM provider)
+
+
+This file also conation some kind of Ai agents for EDA ANALYSIS , FORNTEND AGENT
