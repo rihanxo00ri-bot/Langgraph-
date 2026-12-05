@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Desktop Assistant</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <main class="app">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">✦</div>
+                <span>Nova AI</span>
+            </div>
+
+            <button class="new-chat" id="newChat">+ New conversation</button>
+
+            <div class="sidebar-bottom">
+                <span class="status-dot"></span>
+                <span>Assistant is ready</span>
+            </div>
+        </aside>
+
+        <section class="chat">
+            <header class="topbar">
+                <div>
+                    <span class="eyebrow">PERSONAL AI ASSISTANT</span>
+                    <h2>Desktop Assistant</h2>
+                </div>
+                <div class="online">
+                    <span class="status-dot"></span>
+                    Online
+                </div>
+            </header>
+
+            <div class="messages" id="messages">
+                <div class="welcome" id="welcome">
+                    <div class="welcome-icon">✦</div>
+                    <h1>What can I help you with?</h1>
+                    <p>Give me a command. I'll take care of it.</p>
+
+                    <div class="suggestions">
+                        <button class="suggestion">Open YouTube</button>
+                        <button class="suggestion">Open Notepad</button>
+                        <button class="suggestion">Open Google</button>
+                    </div>
+                </div>
+            </div>
+
+            <form class="composer" id="chatForm">
+                <input
+                    id="promptInput"
+                    type="text"
+                    placeholder="Ask your assistant anything..."
+                    autocomplete="off"
+                    required
+                >
+                <button type="submit" id="sendButton">
+                    <span>Send</span>
+                    <span>↗</span>
+                </button>
+            </form>
+
+            <p class="disclaimer">AI can make mistakes. Review important actions.</p>
+        </section>
+    </main>
+
+    <script src="/script.js"></script>
+</body>
+</html>
