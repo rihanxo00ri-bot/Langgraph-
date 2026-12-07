@@ -1,13 +1,30 @@
-# Python-generated files
+
+# Python
 __pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
-
-# Virtual environments
-.venv
-
-# api keys
+*.py[cod]
+.venv/
+venv/
 .env
+
+# Browser generated data
+aihands3/browser_profile/
+**/browser_profile/
+
+# Browser cache
+**/Cache/
+**/GPUCache/
+**/ShaderCache/
+**/GrShaderCache/
+**/DawnGraphiteCache/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
