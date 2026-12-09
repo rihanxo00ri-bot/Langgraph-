@@ -1,104 +1,124 @@
-import re
 from dotenv import load_dotenv
-from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langgraph.graph import StateGraph, START, END, MessagesState
-from langgraph.prebuilt import ToolNode, tools_condition
-from tools import web_search, windows_app
-
 load_dotenv()
 
-tools = [web_search, windows_app]
+from langgraph.graph import StateGraph, START, END
+from typing import TypedDict, Literal
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.messages import SystemMessage, HumanMessage
+from pydantic import BaseModel
+from langsmith import traceable
 
-# Initialize once at startup to reuse underlying HTTP/gRPC client state
+from tools import (
+    open_website,
+    youtube_search,
+    play_youtube_video,
+    windows_app
+)
+
+
 llm = ChatGoogleGenerativeAI(
     model="gemini-3.6-flash",
     thinking_budget=0,
     temperature=0,
 )
-llm_with_tools = llm.bind_tools(tools)
 
-SYSTEM_PROMPT = SystemMessage(
-    content="You are a fast desktop assistant. Call the right tool immediately with minimal extra text."
-)
 
-QUICK_URLS = {
-    "youtube": "https://www.youtube.com",
-    "linkedin": "https://www.linkedin.com",
-    "github": "https://github.com",
+tool_map = {
+    "open_website": open_website,
+    "youtube_search": youtube_search,
+    "play_youtube_video": play_youtube_video,
+    "windows_app": windows_app
 }
 
-OPEN_PATTERN = re.compile(r"\b(?:open|launch)\s+([a-z0-9.-]+)", re.IGNORECASE)
+
+class Task(BaseModel):
+    task_id: int
+    action: Literal[
+        "open_website",
+        "youtube_search",
+        "play_youtube_video",
+        "windows_app"
+    ]
+    arguments: dict
+    reason: str
 
 
-def _extract_content_text(message) -> str:
-    content = getattr(message, "content", "")
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        return " ".join(
-            part.get("text", "") if isinstance(part, dict) else str(part)
-            for part in content
-        )
-    return str(content)
+class TaskPlan(BaseModel):
+    tasks: list[Task]
 
 
-def fast_router(state: MessagesState):
-    """Bypass the LLM for common 'open <target>' commands."""
-    if not state["messages"]:
-        return {}
-
-    raw_text = _extract_content_text(state["messages"][-1]).strip().lower()
-    match = OPEN_PATTERN.search(raw_text)
-    if match:
-        target = match.group(1).strip()
-        if target in QUICK_URLS:
-            # Adjust the dict key if your @tool schema uses a different parameter name
-            result = web_search.invoke({"url": QUICK_URLS[target]})
-            return {"messages": [AIMessage(content=str(result))]}
-    return {}
+class Planner_schema(TypedDict):
+    prompt: str
+    tasks: list[Task]
+    result: list[str]
 
 
-def route_after_fast_check(state: MessagesState):
-    last_msg = state["messages"][-1]
-    if isinstance(last_msg, AIMessage) and not last_msg.tool_calls:
-        return END
-    return "agent"
+planner_llm = llm.with_structured_output(TaskPlan,
+                                       method="json_schema"
+                                       )
+
+@traceable(name="AgentPlanner")
+async def planner(state: Planner_schema):
+
+    system_prompt = """
+    You are the task planner of a Windows desktop assistant.
+
+    Break the user's command into small, ordered tasks.
+
+    Available tools:
+    1. open_website(url)
+    2. youtube_search(query)
+    3. windows_app(app_name)
+    4. play_youtube_video(query)
+
+    Rules:
+    - Create tasks in the correct execution order.
+    - Use only available tools.
+    - Use exact argument names.
+    - Do not invent tools.
+    - Do not execute tasks yourself.
+    """
+
+    plan = await planner_llm.ainvoke([
+        SystemMessage(content=system_prompt),
+        HumanMessage(content=state["prompt"])
+    ])
+
+    return {
+        "tasks": plan.tasks
+    }
 
 
-def agent(state: MessagesState):
-    # Keep only recent messages to prevent token bloat and slower prefill over long threads
-    recent_messages = state["messages"][-6:]
-    response = llm_with_tools.invoke([SYSTEM_PROMPT, *recent_messages])
-    return {"messages": [response]}
+async def execute(state: Planner_schema):
+
+    results = []
+
+    for task in state["tasks"]:
+
+        selected_tool = tool_map[task.action]
+
+        try:
+            result = await selected_tool.ainvoke(task.arguments)
+            results.append(str(result))
+
+        except Exception as error:
+            results.append(
+                f"Task {task.task_id} failed: {error}"
+            )
+            break
+
+    return {
+        "result": results
+    }
 
 
-def format_tool_output(state: MessagesState):
-    """Convert the latest ToolMessage directly into an AIMessage to skip a 2nd LLM call."""
-    last_msg = state["messages"][-1]
-    if isinstance(last_msg, ToolMessage):
-        return {"messages": [AIMessage(content=str(last_msg.content))]}
-    return {}
+builder = StateGraph(Planner_schema)
 
+builder.add_node("AgentPlanner", planner)
+builder.add_node("AgentExecute", execute)
 
-builder = StateGraph(MessagesState)
-
-builder.add_node("fast_router", fast_router)
-builder.add_node("agent", agent)
-builder.add_node("tools", ToolNode(tools))
-builder.add_node("format_tool_output", format_tool_output)
-
-builder.add_edge(START, "fast_router")
-builder.add_conditional_edges("fast_router", route_after_fast_check, ["agent", END])
-builder.add_conditional_edges(
-    "agent",
-    tools_condition,
-    {
-        "tools": "tools",
-        END: END,
-    },
-)
-builder.add_edge("tools", "format_tool_output")
-builder.add_edge("format_tool_output", END)
+builder.add_edge(START, "AgentPlanner")
+builder.add_edge("AgentPlanner", "AgentExecute")
+builder.add_edge("AgentExecute", END)
 
 graph = builder.compile()

@@ -1,10 +1,7 @@
-
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from langchain_core.messages import HumanMessage
 
 from graph import graph
-
 
 app = FastAPI()
 
@@ -15,20 +12,17 @@ class InputCommand(BaseModel):
 
 @app.post("/execute")
 async def assistant(command: InputCommand):
-
     try:
         initial_state = {
-            "messages": [
-                HumanMessage(content=command.prompt)
-            ]
+            "prompt": command.prompt,
+            "tasks": [],
+            "result": []
         }
 
         result = await graph.ainvoke(initial_state)
 
-        final_response = result["messages"][-1].content
-
         return {
-            "response": final_response
+            "response": result["result"]
         }
 
     except Exception as e:
